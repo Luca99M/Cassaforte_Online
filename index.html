@@ -286,7 +286,8 @@ function renderMain() {
   /* --- testata con saldo --- */
   h += '<div class="card">' +
     '<div class="row"><h1>🔒 Cassaforte</h1>' +
-      '<button class="iconbtn" data-act="reload" aria-label="Aggiorna dati">' + (loading ? '…' : '↻ Aggiorna') + '</button></div>' +
+      '<div style="display:flex;gap:8px"><a class="iconbtn" href="conti.html" style="text-decoration:none">🏦 Conti</a>' +
+      '<button class="iconbtn" data-act="reload" aria-label="Aggiorna dati">' + (loading ? '…' : '↻ Aggiorna') + '</button></div></div>' +
     '<div class="hero mt">' +
       '<div class="lbl">SALDO ATTUALE</div>' +
       '<div class="big ' + (bal >= 0 ? 'pos' : 'neg') + '">' + eur(bal) + '</div>' +
