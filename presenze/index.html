@@ -6,20 +6,28 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Ore operai - Azienda Medei</title>
 <link rel="icon" href="../icon-192.png">
-<link rel="stylesheet" href="../comune/stile.css">
-<link rel="stylesheet" href="presenze.css">
+<link rel="stylesheet" href="ore.css">
 </head>
 <body>
-<div id="ingresso"></div>
-<div id="app" hidden>
-  <header>
-    <nav id="schede" aria-label="Sezioni">
-      <button data-v="mese">Mese</button><button data-v="anno">Anno</button><button data-v="excel">Excel</button>
-    </nav>
-  </header>
+<div class="container">
+  <div class="header"><h1>👷 Ore Operai</h1><div class="subtitle"><span id="letto">Carico i dati…</span> <button id="aggiorna" hidden>↻ Aggiorna</button></div></div>
+  <section class="filtri" id="filtri" hidden aria-label="Filtri">
+    <div class="riga">
+      <label>Periodo<select id="periodo">
+        <option value="mese">Questo mese</option><option value="mesep">Mese scorso</option><option value="m3">Ultimi 3 mesi</option><option value="m12">Ultimi 12 mesi</option><option value="anno">Quest'anno</option><option value="annop">Anno scorso</option><option value="tutto">Tutto, dal 2023</option><option value="date">Scelgo le date</option></select></label>
+      <label class="d" hidden>Dal<input type="date" id="dal"></label><label class="d" hidden>Al<input type="date" id="al"></label>
+    </div>
+    <div class="scelta"><span>Operai</span><button id="tutti">Tutti</button><button id="attivi">Chi lavora ora</button></div>
+    <div class="chips" id="chips"></div>
+    <p class="aiuto" id="aiuto"></p>
+  </section>
   <main id="vista"></main>
 </div>
+<nav class="bottom-nav" id="nav" aria-label="Sezioni">
+  <button data-v="riepilogo"><span>📊</span>Riepilogo</button><button data-v="andamento"><span>📈</span>Andamento</button><button data-v="operai"><span>👥</span>Confronto</button><button data-v="calendario"><span>📅</span>Calendario</button><button data-v="saldi"><span>💶</span>Saldi e note</button>
+</nav>
+<script src="../comune/chart.js"></script>
 <script src="../comune/accesso.js"></script>
-<script src="presenze.js"></script>
+<script src="ore.js"></script>
 </body>
 </html>
