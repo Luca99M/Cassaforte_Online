@@ -50,6 +50,14 @@
     }
   }
 
+  /* Chiama una funzione su Supabase */
+  async function funzione(nome, corpo) {
+    const r = await fetch(URL_DB + '/functions/v1/' + nome, { method: 'POST', headers: { apikey: CHIAVE, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.errore || 'Errore ' + r.status);
+    return j;
+  }
+
   function chiedi(contenitore, pronto) {
     contenitore.innerHTML = `<form class="accesso"><h1>Azienda Medei</h1><p>Entra con la tua email e la tua password.</p>
       <label for="ac-e">Email</label><input id="ac-e" type="email" autocomplete="username" required>
@@ -68,7 +76,7 @@
     };
   }
   window.Medei = {
-    db, dbTutto,
+    db, dbTutto, funzione,
     email: () => (leggi() || memoria || {}).email,
     entra: (contenitore, pronto) => (leggi() || memoria) ? pronto() : chiedi(contenitore, pronto),
     esci: async () => { const s = leggi() || memoria; if (s) await auth('logout?scope=local', {}, s.token).catch(() => {}); scrivi(null); location.reload(); }

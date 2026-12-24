@@ -19,11 +19,18 @@
       out.push(...p); if (p.length < 1000) return out;
     }
   }
+  /* Chiama una funzione su Supabase */
+  async function funzione(nome, corpo) {
+    const r = await fetch(URL_DB + '/functions/v1/' + nome, { method: 'POST', headers: testata, body: JSON.stringify(corpo || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.errore || 'Errore ' + r.status);
+    return j;
+  }
   /* Chiede a Supabase di rileggere PRESENZE.xlsx da Google Drive */
   async function leggiExcel() {
     const r = await fetch(URL_DB + '/functions/v1/ore-sync', { method: 'POST', headers: testata, body: '{}' });
     if (!r.ok) throw new Error('Errore ' + r.status);
     return r.json();
   }
-  window.Medei = { db, dbTutto, leggiExcel, entra: (_, pronto) => pronto(), esci() {} };
+  window.Medei = { db, dbTutto, leggiExcel, funzione, entra: (_, pronto) => pronto(), esci() {} };
 })();
