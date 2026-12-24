@@ -1,10 +1,9 @@
 #app{min-height:100%;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;background:var(--carta);border-bottom:1px solid var(--riga);padding:6px 12px;position:sticky;top:0;z-index:5}
 nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
-nav button,#esci{border:0;background:none;min-height:44px;padding:0 12px;border-radius:8px;white-space:nowrap}
-nav button:hover,#esci:hover{background:#eeeddf}
+nav button{border:0;background:none;min-height:44px;padding:0 12px;border-radius:8px;white-space:nowrap}
+nav button:hover{background:#eeeddf}
 nav button[aria-current=true]{background:var(--verde);color:#fff;font-weight:600}
-#esci{color:var(--sotto)}
 #stato{font-size:14px;color:var(--sotto);white-space:nowrap}
 #stato.male{color:var(--rosso);white-space:normal}
 main{padding:18px 16px 40px;width:100%;max-width:1500px;margin:0 auto}

@@ -179,7 +179,6 @@ async function mostra() {
 }
 $('#schede').onclick = e => { const b = e.target.closest('button'); if (b) vai(b.dataset.v); };
 V.addEventListener('click', e => { const b = e.target.closest('[data-vai]'); if (b) vai(b.dataset.vai); });
-$('#esci').onclick = Medei.esci;
 addEventListener('hashchange', mostra);
 addEventListener('beforeunload', e => { if (inCorso) e.preventDefault(); });
 Medei.entra($('#ingresso'), async () => { $('#app').hidden = false; try { await caricaOperai(); } catch {} mostra(); });
