@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Ore operai - Azienda Medei</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../comune/stile.css">
+<link rel="stylesheet" href="presenze.css">
+</head>
+<body>
+<div id="ingresso"></div>
+<div id="app" hidden>
+  <header>
+    <nav id="schede" aria-label="Sezioni">
+      <button data-v="giorno">Giorno</button><button data-v="mese">Mese</button><button data-v="anno">Anno</button><button data-v="operai">Operai</button><button data-v="modifiche">Modifiche</button><button data-v="importa">Importa</button>
+    </nav>
+    <span id="stato" role="status"></span>
+    <button id="esci">Esci</button>
+  </header>
+  <main id="vista"></main>
+</div>
+<script src="../comune/accesso.js"></script>
+<script src="excel.js"></script>
+<script src="presenze.js"></script>
+</body>
+</html>
