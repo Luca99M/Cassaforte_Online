@@ -40,7 +40,7 @@ function scarica(nome, righe) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + righe.map(r => r.map(c).join(';')).join('\r\n')], { type: 'text/csv' }));
   a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-const vuoto = () => `<div class="blocco"><p>Non c'è ancora nessun operaio. Importa il file PRESENZE oppure aggiungili a mano.</p><button class="tasto pieno" data-vai="importa">Importa da Excel</button><button class="tasto" data-vai="operai">Aggiungi a mano</button></div>`;
+const vuoto = () => `<div class="blocco"><p>Non c'è ancora nessun operaio. Leggi il file PRESENZE oppure aggiungili a mano.</p><button class="tasto pieno" data-vai="excel">Leggi da Excel</button><button class="tasto" data-vai="operai">Aggiungi a mano</button></div>`;
 
 const viste = {
   async giorno(ok) {
@@ -128,45 +128,17 @@ const viste = {
     V.innerHTML = `<p class="nota" style="margin-bottom:12px">Le ultime 200 ore corrette o cancellate dopo essere state segnate.</p>` + (r.length ? `<div class="semplice largo" style="max-width:820px"><table style="width:100%"><thead><tr><th>Quando</th><th>Chi</th><th>Operaio</th><th>Giorno</th><th>Prima</th><th>Dopo</th></tr></thead><tbody>${r.map(x => `<tr><td>${new Date(x.quando).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${esc(x.chi)}</td><td>${esc(N[x.operaio_id])}</td><td>${data(x.data).toLocaleDateString('it-IT')}</td><td>${num(x.ore_prima)}</td><td>${x.ore_dopo === null ? 'cancellate' : num(x.ore_dopo)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Nessuna correzione finora.</p>');
   },
 
-  async importa() {
-    V.innerHTML = `<div class="blocco"><h2 style="font-size:20px">Importa da PRESENZE.xlsx</h2><p>Scegli il file: prima ti mostro cosa cambia, poi decidi tu. Il file Excel non viene modificato.</p><input type="file" accept=".xlsx" aria-label="File PRESENZE.xlsx"><div id="esito" style="width:100%;display:grid;gap:12px;justify-items:start"></div></div>`;
-    V.querySelector('[type=file]').onchange = async e => {
-      const f = e.target.files[0], E = $('#esito'); if (!f) return;
-      E.innerHTML = '<p>Leggo il file…</p>';
-      try {
-        const alias = Object.fromEntries((await db('ore_alias')).map(x => [x.scritto, x.nome]));
-        const P = await leggiPresenze(await f.arrayBuffer(), alias);
-        await caricaOperai();
-        const idDi = Object.fromEntries(S.operai.map(o => [o.nome.toLowerCase(), o.id]));
-        const gia = new Map((await Medei.dbTutto('ore_giornate?select=operaio_id,data,ore', 'data,operaio_id')).map(r => [r.operaio_id + '|' + r.data, +r.ore]));
-        const giaM = new Map((await Medei.dbTutto('ore_mesi?select=*', 'mese,operaio_id')).map(r => [r.operaio_id + '|' + r.mese, r]));
-        const nuove = [], diverse = [], nomi = new Set(), mesi = []; let uguali = 0;
-        for (const [k, v] of P.giorni) { const [n, d] = k.split('|'), id = idDi[n.toLowerCase()], x = id && gia.get(id + '|' + d); if (!x) nuove.push([n, d, v]); else if (x !== v) diverse.push([n, d, v, x]); else uguali++; }
-        for (const [k, v] of P.mesi) { const [n, d] = k.split('|'), id = idDi[n.toLowerCase()], x = id && giaM.get(id + '|' + d) || {};
-          const u = { saldato: x.saldato || v.saldato, note: x.note || v.note, ore_extra: +x.ore_extra || v.ore_extra };
-          if (u.saldato !== (x.saldato || null) || u.note !== (x.note || null) || u.ore_extra !== (+x.ore_extra || 0)) mesi.push([n, d, u]); }
-        for (const n of P.ordine.keys()) if (!idDi[n.toLowerCase()]) nomi.add(n);
-        E.innerHTML = `<ul><li><b>${num(nuove.length)}</b> giornate nuove</li><li><b>${num(diverse.length)}</b> giornate con ore diverse da quelle salvate</li><li>${num(uguali)} già uguali</li><li>${num(mesi.length)} saldi e note da aggiungere</li>${nomi.size ? `<li>Operai nuovi: ${[...nomi].map(esc).join(', ')}</li>` : ''}</ul>
-          ${diverse.length ? `<label><input type="checkbox" id="sovra"> Sostituisci anche le ${num(diverse.length)} ore diverse con quelle di Excel</label><details class="lista-lunga"><summary>Vedi le differenze</summary><ul>${diverse.slice(0, 300).map(x => `<li>${esc(x[0])}, ${data(x[1]).toLocaleDateString('it-IT')}: qui ${num(x[3])}, Excel ${num(x[2])}</li>`).join('')}</ul></details>` : ''}
-          ${P.avvisi.length ? `<details class="lista-lunga"><summary>${P.avvisi.length} cose da controllare nel file</summary><ul>${P.avvisi.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
-          <button class="tasto pieno" id="ok" ${nuove.length + diverse.length + mesi.length ? '' : 'disabled'}>Importa</button><p id="avanza" role="status"></p>`;
-        $('#ok').onclick = async () => {
-          $('#ok').disabled = true; const A = t => $('#avanza').textContent = t;
-          try {
-            if (nomi.size) {
-              const ora = spostaMese(oggi(), -1).slice(0, 7);
-              await db('ore_operai', { metodo: 'POST', corpo: [...nomi].map(n => { const o = P.ordine.get(n); return { nome: n, attivo: o.ultimo >= ora, ordine: o.pos }; }) });
-              await caricaOperai(); S.operai.forEach(o => idDi[o.nome.toLowerCase()] = o.id);
-            }
-            const G = [...nuove, ...($('#sovra')?.checked ? diverse : [])].map(([n, d, v]) => ({ operaio_id: idDi[n.toLowerCase()], data: d, ore: v }));
-            for (let i = 0; i < G.length; i += 500) { A(`Importo ${num(i)} di ${num(G.length)}…`); await db('ore_giornate?on_conflict=operaio_id,data', { metodo: 'POST', corpo: G.slice(i, i + 500), prefer: 'resolution=merge-duplicates' }); }
-            const Q = mesi.map(([n, d, u]) => ({ operaio_id: idDi[n.toLowerCase()], mese: d, ...u }));
-            if (Q.length) await db('ore_mesi?on_conflict=operaio_id,mese', { metodo: 'POST', corpo: Q, prefer: 'resolution=merge-duplicates' });
-            A(`Fatto: ${num(G.length)} giornate e ${num(Q.length)} saldi e note importati.`);
-          } catch (x) { A('Mi sono fermato: ' + x.message + '. Scegli di nuovo il file per riprendere: quello già importato non si duplica.'); }
-        };
-      } catch (x) { E.innerHTML = `<p class="errore">Non riesco a leggere il file: ${esc(x.message)}</p>`; }
-    };
+  async excel(ok) {
+    const [x] = await db('ore_sync?id=eq.1'); if (!ok()) return;
+    const q = t => t ? new Date(t).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }) : 'mai', A = x.avvisi || [];
+    V.innerHTML = `<div class="blocco"><h2 style="font-size:20px">Collegamento con PRESENZE.xlsx</h2><p>Ogni 15 minuti il file viene riletto da Google Drive. Entrano solo le caselle cambiate in Excel: le correzioni fatte qui restano.</p>
+      ${x.errore ? `<p class="errore"><b>L'ultima lettura non è riuscita.</b> ${esc(x.errore)}</p>` : ''}
+      <ul><li>Ultimo controllo: <b>${q(x.controllato)}</b></li><li>Ultima volta che il file era cambiato: ${q(x.aggiornato)}${x.aggiornato ? ` (${num(x.nuove)} ore nuove, ${num(x.cambiate)} cambiate, ${num(x.tolte)} tolte)` : ''}</li><li>Giornate nel file: ${num(x.giornate)}</li></ul>
+      <button class="tasto pieno" id="ora">Aggiorna adesso</button><p id="avanza" role="status"></p>
+      ${A.length ? `<details class="lista-lunga"><summary>${A.length} cose da controllare nel file</summary><ul>${A.map(y => `<li>${esc(y)}</li>`).join('')}</ul></details>` : ''}</div>`;
+    $('#ora').onclick = async () => { $('#ora').disabled = true; $('#avanza').textContent = 'Leggo il file…';
+      try { const r = await Medei.leggiExcel(); await caricaOperai(); if (ok()) { await mostra(); if ($('#avanza') && r.stato !== 'errore') $('#avanza').textContent = r.stato === 'aggiornato' ? 'Aggiornato ✓' : 'Controllato: ' + r.stato; } }
+      catch { if ($('#ora')) { $('#ora').disabled = false; $('#avanza').textContent = 'Non riesco a collegarmi. Riprova tra poco.'; } } };
   }
 };
 function vai(v) { if (location.hash === '#' + v) mostra(); else location.hash = v; }

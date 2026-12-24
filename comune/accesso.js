@@ -1,53 +1,29 @@
-/* VERSIONE DI PROVA: nessun accesso. I dati restano solo in questo browser, niente va online.
-   Per passare a Supabase con email e password basta rimettere accesso-password.js al posto di questo file. */
+/* PROVA SENZA PASSWORD: chi ha l'indirizzo legge e modifica le ore.
+   Per rimettere email e password: usare accesso-password.js al posto di questo file e, su Supabase,
+   riportare privato.autorizzato() a "select privato.chi() is not null". */
 (function () {
-  const DOVE = 'medei_prova_ore', GH = 'https://luca99m.github.io/';
-  const app = (id, gruppo, icona, nome, testo, url) => ({ id, gruppo, icona, nome, testo, url: GH + url });
-  const APP = [
-    app('presenze', 'Ogni giorno', '👷', 'Ore operai', 'Segna le ore, vedi mesi, totali e saldi', 'Cassaforte_Online/presenze/'),
-    app('formaggio', 'Ogni giorno', '🧀', 'Formaggio e negozio', 'Forme in cella frigo, vendite, magazzino', 'azienda2/'),
-    app('cassaforte', 'Ogni giorno', '💶', 'Contanti in cassaforte', 'Registra depositi e prelievi, vedi il totale', 'Cassaforte/'),
-    app('andamento', 'Ogni giorno', '📈', 'Andamento contanti', 'Come si muovono i contanti nel tempo', 'Cassaforte_Online/'),
-    app('conti', 'Ogni giorno', '🏦', 'Conti correnti', 'Saldi e movimenti delle banche', 'Cassaforte_Online/conti.html'),
-    app('sito', 'Sito e clienti', '🌐', 'Sito nuovo', 'Versione 6, quella attuale', 'sito-azienda-medei/'),
-    app('sito-giugno', 'Sito e clienti', '🕰️', 'Sito di giugno 2026', 'Versione precedente, per confronto', 'website/'),
-    app('pecora', 'Sito e clienti', '🐑', 'Pecora Saltellona', 'Il gioco dell\'azienda', 'Pecora-Saltellona---Az.-Medei/')];
-  const ALIAS = [['ayoub', 'Aiub'], ['brahim', 'Braim'], ['mjk', 'Lek'], ['brixilda', 'Brixhilda']].map(([scritto, nome]) => ({ scritto, nome }));
-
-  /* o: operai, g: "id|data" -> ore, m: "id|mese" -> saldo e note, s: modifiche */
-  const leggi = () => ({ o: [], g: {}, m: {}, s: [], ...JSON.parse(localStorage.getItem(DOVE) || '{}') });
-  const scrivi = d => { try { localStorage.setItem(DOVE, JSON.stringify(d)); } catch { throw new Error('il browser non riesce a salvare su questo dispositivo'); } };
-  const spezza = k => { const [a, b] = k.split('|'); return [+a, b]; };
-
-  function righe(d, t) {
-    if (t === 'pannello_app') return APP;
-    if (t === 'ore_alias') return ALIAS;
-    if (t === 'ore_operai') return d.o.slice().sort((a, b) => b.attivo - a.attivo || a.ordine - b.ordine || a.nome.localeCompare(b.nome));
-    if (t === 'ore_giornate') return Object.entries(d.g).map(([k, ore]) => { const [operaio_id, data] = spezza(k); return { operaio_id, data, ore }; });
-    if (t === 'ore_mesi') return Object.entries(d.m).map(([k, v]) => { const [operaio_id, mese] = spezza(k); return { operaio_id, mese, ore_extra: 0, ...v }; });
-    if (t === 'ore_storico') return d.s.slice(-200).reverse();
-    if (t === 'ore_totali') {
-      const T = {}, su = (id, mese, ore) => { const k = id + '|' + mese; (T[k] ||= { operaio_id: id, mese, ore: 0 }).ore += ore; };
-      for (const k in d.g) { const [id, g] = spezza(k); su(id, g.slice(0, 8) + '01', d.g[k]); }
-      for (const k in d.m) if (d.m[k].ore_extra) su(...spezza(k), d.m[k].ore_extra);
-      return Object.values(T);
+  const URL_DB = 'https://dwjoqezrywszsqzdzxge.supabase.co';
+  const PUBBLICA = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3am9xZXpyeXdzenNxemR6eGdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNjA2NTQsImV4cCI6MjA5NTkzNjY1NH0.cRwNsJHZbZK_96Vg7qa5i2q5lRvnMIqite-LUt3zUlE';
+  const testata = { apikey: PUBBLICA, Authorization: 'Bearer ' + PUBBLICA, 'Content-Type': 'application/json' };
+  async function db(percorso, { metodo = 'GET', corpo, prefer } = {}) {
+    const r = await fetch(URL_DB + '/rest/v1/' + percorso, { method: metodo, headers: { ...testata, ...(prefer ? { Prefer: prefer } : {}) },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'Errore ' + r.status);
+    const t = await r.text(); return t ? JSON.parse(t) : null;
+  }
+  /* Legge anche oltre il limite di 1000 righe. "ordine" serve a non saltarne. */
+  async function dbTutto(percorso, ordine) {
+    const out = [];
+    for (let da = 0; ; da += 1000) {
+      const p = await db(`${percorso}${percorso.includes('?') ? '&' : '?'}order=${ordine}&limit=1000&offset=${da}`);
+      out.push(...p); if (p.length < 1000) return out;
     }
-    throw new Error('tabella sconosciuta: ' + t);
   }
-  const nota = (d, operaio_id, data, prima, dopo) => { d.s.push({ operaio_id, data, ore_prima: prima, ore_dopo: dopo, chi: 'Questo dispositivo', quando: new Date().toISOString() }); d.s = d.s.slice(-1000); };
-
-  async function db(percorso, { metodo = 'GET', corpo } = {}) {
-    const [t, q = ''] = percorso.split('?'), d = leggi(), filtri = [];
-    for (const [c, v] of new URLSearchParams(q)) { const m = /^(eq|gte|lte)\.(.*)$/.exec(v); if (m) filtri.push([c, m[1], m[2]]); }
-    const va = r => filtri.every(([c, o, v]) => { const x = String(r[c]); return o === 'eq' ? x === v : o === 'gte' ? x >= v : x <= v; });
-    if (metodo === 'GET') return righe(d, t).filter(va);
-    const lista = [].concat(corpo ?? []);
-    if (t === 'ore_operai' && metodo === 'POST') { let id = Math.max(0, ...d.o.map(o => o.id)); lista.forEach(x => d.o.push({ id: ++id, tariffa: null, attivo: true, ordine: 100, ...x })); }
-    else if (t === 'ore_operai') d.o.filter(va).forEach(o => Object.assign(o, corpo));
-    else if (t === 'ore_giornate' && metodo === 'POST') lista.forEach(x => { const k = x.operaio_id + '|' + x.data; if (d.g[k] && d.g[k] !== x.ore) nota(d, x.operaio_id, x.data, d.g[k], x.ore); d.g[k] = x.ore; });
-    else if (t === 'ore_giornate') righe(d, t).filter(va).forEach(r => { nota(d, r.operaio_id, r.data, r.ore, null); delete d.g[r.operaio_id + '|' + r.data]; });
-    else if (t === 'ore_mesi') lista.forEach(({ operaio_id, mese, ...v }) => { const k = operaio_id + '|' + mese; d.m[k] = { ...d.m[k], ...v }; });
-    scrivi(d); return null;
+  /* Chiede a Supabase di rileggere PRESENZE.xlsx da Google Drive */
+  async function leggiExcel() {
+    const r = await fetch(URL_DB + '/functions/v1/ore-sync', { method: 'POST', headers: testata, body: '{}' });
+    if (!r.ok) throw new Error('Errore ' + r.status);
+    return r.json();
   }
-  window.Medei = { prova: true, db, dbTutto: p => db(p), entra: (_, pronto) => pronto(), esci() {} };
+  window.Medei = { db, dbTutto, leggiExcel, entra: (_, pronto) => pronto(), esci() {} };
 })();
