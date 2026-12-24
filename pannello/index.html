@@ -45,7 +45,6 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff
   <h1 id="titolo">Azienda Medei</h1>
   <nav class="schede" id="schede" aria-label="App aperte"></nav>
   <a class="fuori" id="fuori" target="_blank" rel="noopener" hidden aria-label="Apri in una scheda nuova">Apri a parte</a>
-  <button class="casa" id="esci">Esci</button>
 </header>
 <main>
   <section id="inizio"><div class="dentro">
@@ -85,7 +84,7 @@ function mostra() {
     return `<button data-id="${esc(id)}" ${a && a.id === id ? 'aria-current="true"' : ''}>${esc(x.icona)} ${esc(x.nome)}</button>`; }).join('');
   const s = $('schede').querySelector('[aria-current]'); if (s) s.scrollIntoView({block:'nearest', inline:'nearest'});
 }
-$('esci').onclick = Medei.esci;
+if ($('esci')) $('esci').onclick = Medei.esci;
 Medei.entra($('ingresso'), async () => {
   $('app').hidden = false;
   try { APP = (await Medei.db('pannello_app?order=ordine')).filter(a => a.url.startsWith('https://')); elenco(); }
